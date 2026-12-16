@@ -8,7 +8,7 @@
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="apple-touch-icon" sizes="180x180" href="favicon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@200;300;400;500;600;700&family=Comfortaa:wght@300;400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="">
     <style>
         :root {
             --bg-color: #0a0a0a; 
@@ -858,7 +858,7 @@
             top: 1rem;
             left: 1rem;
             z-index: 1000;
-            color: var(--text-color);
+            color: #d4d4d4;
             font-size: 0.95rem;
             font-weight: 500;
         }
@@ -868,13 +868,18 @@
             background: var(--bg-color);
             z-index: 1;
         }
-        .location-map .leaflet-tile-pane { filter: brightness(0.7) contrast(1.1); }
+        .location-map .maplibregl-ctrl-attrib,
+        .location-map .maplibregl-ctrl-attrib.maplibregl-compact {
+            background: rgba(10, 10, 10, 0.75);
+            color: #a1a1a1;
+            font-size: 10px;
+        }
+        .location-map .maplibregl-ctrl-attrib a { color: #a1a1a1; }
+        .location-map .maplibregl-ctrl-attrib-button { filter: invert(1); background-color: transparent; }
         .location-marker {
             position: relative;
             width: 24px;
             height: 24px;
-            margin-left: -12px;
-            margin-top: -12px;
         }
         .location-marker-dot {
             position: absolute;
@@ -1128,9 +1133,6 @@
         }
         body.light-theme .linux-nav-item.active {
             background-color: rgba(190, 24, 93, 0.14);
-        }
-        body.light-theme .location-map .leaflet-tile-pane {
-            filter: brightness(1.05) contrast(1.02);
         }
         body.light-theme .sub-section-title {
             color: #be185d;
@@ -1820,7 +1822,7 @@
             </div>
         </div>
     </div>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin=""></script>
     <script>
         // Wait for the DOM to be fully loaded
         document.addEventListener('DOMContentLoaded', function() {
@@ -1829,24 +1831,21 @@
             const sections = document.querySelectorAll('.section');
             const bootSequence = document.getElementById('boot-sequence');
             const homeAboutContainer = document.getElementById('home-about');
-            // Initialize "currently in" location map (Leaflet)
+            // Initialize "currently in" location map (MapLibre + OpenFreeMap, no API key)
             const locationMapEl = document.getElementById('location-map');
-            if (locationMapEl && typeof L !== 'undefined') {
-                const vancouver = [49.282, -123.12];
-                const map = L.map('location-map', { zoomControl: false, attributionControl: false }).setView(vancouver, 11);
-                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-                    subdomains: 'abcd',
-                    maxZoom: 19
-                }).addTo(map);
-                const markerHtml = '<div class="location-marker"><span class="location-marker-dot"></span><span class="location-marker-ring"></span></div>';
-                const locationIcon = L.divIcon({
-                    html: markerHtml,
-                    className: '',
-                    iconSize: [24, 24],
-                    iconAnchor: [12, 12]
+            if (locationMapEl && typeof maplibregl !== 'undefined') {
+                const vancouver = [-123.12, 49.282];
+                const map = new maplibregl.Map({
+                    container: 'location-map',
+                    style: 'https://tiles.openfreemap.org/styles/dark',
+                    center: vancouver,
+                    zoom: 10,
+                    attributionControl: { compact: true }
                 });
-                L.marker(vancouver, { icon: locationIcon }).addTo(map);
+                const markerEl = document.createElement('div');
+                markerEl.className = 'location-marker';
+                markerEl.innerHTML = '<span class="location-marker-dot"></span><span class="location-marker-ring"></span>';
+                new maplibregl.Marker({ element: markerEl }).setLngLat(vancouver).addTo(map);
             }
             // Content for the 'about' section terminal lines
             const aboutLines = [
